@@ -8,12 +8,20 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Label
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -31,7 +39,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import java.util.Locale
 
 class MainActivity : ComponentActivity() {
@@ -40,9 +50,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             PracticasTheme {
-                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    Practica()
-                }
+                Practica()
             }
         }
     }
@@ -50,110 +58,142 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun Practica() {
-    var texto by remember { mutableStateOf("") } //Ingreso quincenal
-    var texto1 by remember { mutableStateOf("") } //ISR calculado
-    var texto2 by remember { mutableStateOf("") } //Ingreso neto
-    val focusManager = LocalFocusManager.current
+    var texto by remember { mutableStateOf("") } //String mostrado
+    var resultado by remember { mutableStateOf("") } //Resultado
 
     Column(
-        modifier = Modifier.
-        fillMaxSize().
-        padding(10.dp, 10.dp, 10.dp, 30.dp),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally
+        modifier = Modifier.fillMaxSize().padding(30.dp),
+        verticalArrangement = Arrangement.Bottom,
+        horizontalAlignment = Alignment.End
     ) {
-        Row() {
-            Image(
-                painter = painterResource(id = R.drawable.isr),
-                contentDescription = "isr"
-            )
-        }
-//        Row() {
-//            Text(
-//                text = "Ingreso quincenal"
-//            )
-//        }
-        Row(modifier = Modifier.padding(0.dp, 0.dp, 0.dp, 10.dp)) {
-            TextField(
-                value = texto,
-                onValueChange = { texto = it },
-                label = { Text("Ingreso quincenal") },
-                placeholder = { Text("Escriba su ingreso") }
-            )
-        }
-        Row(modifier = Modifier.padding(0.dp, 0.dp, 0.dp, 10.dp)) {
-            Button(
-                onClick = {
-                    focusManager.clearFocus()
+        Text(
+            text = texto,
+            fontSize = 60.sp,
+            modifier = Modifier.fillMaxWidth(),
+            textAlign = TextAlign.End,
+            maxLines = 1
+        )
+        Text(
+            text = resultado,
+            fontSize = 45.sp,
+            modifier = Modifier.fillMaxWidth(),
+            textAlign = TextAlign.End,
+            color = MaterialTheme.colorScheme.primary
+        )
 
-                    if (texto.isNotEmpty()) {
-                        try{
-                            val ingreso = texto.toFloat()
-                            val isr = calcularISRQuincenal(ingreso)
-                            val neto = ingreso - isr
-                            texto1 = String.format(Locale.US,"%.2f", isr)
-                            texto2 = neto.toString()
-                        } catch (e: NumberFormatException) {
-                            texto1 = "Número inválido"
-                            texto2 = "Número inválido"
+        Spacer(modifier = Modifier.height(20.dp))
+
+        // Botones
+        val botones = listOf(
+            listOf("C", "(", ")", "/"),
+            listOf("7", "8", "9", "*"),
+            listOf("4", "5", "6", "-"),
+            listOf("1", "2", "3", "+"),
+            listOf("<-", "0", ".", "=")
+        )
+
+        Column (
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            botones.forEach { fila ->
+                Row(
+                    modifier = Modifier.fillMaxWidth().
+                    height(IntrinsicSize.Min),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    fila.forEach { simbolo ->
+                        Box(
+                            modifier = Modifier.
+                            weight(1f).
+                            aspectRatio(1f)
+                        ) {
+                            if (simbolo.isNotEmpty()) {
+                                Button(
+                                    onClick = {
+                                        when (simbolo) {
+                                            "C" -> {
+                                                texto = ""
+                                                resultado = ""
+                                            }
+
+                                            "<-" -> {
+                                                if (texto.isNotEmpty()) {
+                                                    texto = texto.dropLast(1)
+                                                }
+                                            }
+
+                                            "=" -> {
+                                                try {
+                                                    resultado = evaluar(texto).toString()
+                                                } catch (e: Exception) {
+                                                    resultado = "Error"
+                                                }
+                                            }
+
+                                            else -> texto += simbolo
+                                        }
+                                    },
+                                    modifier = Modifier.fillMaxSize(),
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = Color(0xFF5C6BC0),
+                                        contentColor = Color.White
+                                    ),
+                                    elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp)
+                                ) {
+                                    Text(text = simbolo, fontSize = 24.sp)
+                                }
+                            } else {
+                            }
                         }
                     }
-                },
-                colors = ButtonDefaults.buttonColors(Color.Blue),
-            ) {
-                Text("Enviar", color = Color.White)
+                }
             }
-        }
-        Row(modifier = Modifier.padding(0.dp, 0.dp, 0.dp, 20.dp)) {
-            TextField(
-                value = texto1,
-                onValueChange = { texto1 = it },
-                label = { Text("Cantidad de ISR")},
-                readOnly = true
-            )
-        }
-        Row(modifier = Modifier.padding(0.dp, 0.dp, 0.dp, 20.dp)) {
-            TextField(
-                value = texto2,
-                onValueChange = { texto2 = it },
-                label = { Text("Sueldo real estimado") },
-                readOnly = true
-            )
         }
     }
 }
 
+fun evaluar(expr: String): Double {
+    val tokens = Regex("([()+\\-*/])|([0-9]+(\\.[0-9]+)?)")
+        .findAll(expr)
+        .map { it.value }
+        .toList()
 
-    // Definición de un rango ISR
-    data class RangoISR(
-        val inferior: Float,
-        val superior: Float?,   // null significa "en adelante"
-        val cuotaFija: Float,
-        val porcentaje: Float   // en %
-    )
+    val valores = ArrayDeque<Double>()
+    val ops = ArrayDeque<String>()
 
-// Tabla ISR quincenal 2025
-    val tablaISRQuincenal2025 = listOf(
-        RangoISR(0.01f, 368.10f, 0.00f, 1.92f),
-        RangoISR(368.11f, 3124.35f, 7.05f, 6.40f),
-        RangoISR(3124.36f, 5490.75f, 183.45f, 10.88f),
-        RangoISR(5490.76f, 6382.80f, 441.00f, 16.00f),
-        RangoISR(6382.81f, 7641.90f, 583.65f, 17.92f),
-        RangoISR(7641.91f, 15412.80f, 809.25f, 21.36f),
-        RangoISR(15412.81f, 24292.65f, 2469.15f, 23.52f),
-        RangoISR(24292.66f, 46378.50f, 4557.75f, 30.00f),
-        RangoISR(46378.51f, 61838.10f, 11183.40f, 32.00f),
-        RangoISR(61838.11f, 185514.30f, 16130.55f, 34.00f),
-        RangoISR(185514.31f, null, 58180.35f, 35.00f) // null = en adelante
-    )
+    fun aplicarOp() {
+        val b = valores.removeLast()
+        val a = valores.removeLast()
+        when (ops.removeLast()) {
+            "+" -> valores.addLast(a + b)
+            "-" -> valores.addLast(a - b)
+            "*" -> valores.addLast(a * b)
+            "/" -> valores.addLast(a / b)
+        }
+    }
 
-    // Función para calcular ISR quincenal con base en la tabla
-    fun calcularISRQuincenal(ingreso: Float): Float {
-        for (r in tablaISRQuincenal2025) {
-            if ((ingreso >= r.inferior) && (r.superior == null || ingreso <= r.superior)) {
-                val excedente = ingreso - r.inferior
-                return r.cuotaFija + excedente * (r.porcentaje / 100f)
+    val prioridad = mapOf("+" to 1, "-" to 1, "*" to 2, "/" to 2)
+
+    for (t in tokens) {
+        when {
+            t.matches(Regex("[0-9.]+")) -> valores.addLast(t.toDouble())
+            t == "(" -> ops.addLast(t)
+            t == ")" -> {
+                while (ops.isNotEmpty() && ops.last() != "(") aplicarOp()
+                ops.removeLast()
+            }
+            t in prioridad -> {
+                while (ops.isNotEmpty() && ops.last() in prioridad &&
+                    prioridad[t]!! <= prioridad[ops.last()]!!
+                ) {
+                    aplicarOp()
+                }
+                ops.addLast(t)
             }
         }
-        return 0f
     }
+    while (ops.isNotEmpty()) aplicarOp()
+
+    return valores.last()
+}
